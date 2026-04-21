@@ -1,0 +1,52 @@
+/* Force tooltip box dark background with white text */
+.rc-slider-tooltip-inner {
+    background-color: #0f3460 !important;
+    color: #ffffff !important;
+    border: 1px solid #e94560 !important;
+    font-weight: 600 !important;
+}
+
+.rc-slider-tooltip-arrow {
+    display: none !important;
+}
+
+/* Backup mark override */
+.rc-slider-mark-text {
+    color: #ffffff !important;
+}
+
+/* Fix the white input boxes next to sliders */
+.dash-slider input[type="number"],
+.rc-slider + input,
+div[class*="slider"] input,
+input.rc-slider-input,
+#control-panel input {
+    background-color: #0f3460 !important;
+    color: #ffffff !important;
+    border: 1px solid #e94560 !important;
+    -webkit-appearance: none !important;
+}
+
+/* Nuclear option - catch ALL input boxes in the left panel */
+.dash-core-components input,
+input[type="number"],
+input[type="text"] {
+    background-color: #0f3460 !important;
+    color: #ffffff !important;
+    border: 1px solid #e94560 !important;
+}
+
+/* The container div around the input box */
+.rc-input-number,
+.rc-input-number-input,
+.rc-input-number-handler-wrap {
+    background-color: #0f3460 !important;
+    color: #ffffff !important;
+    border-color: #e94560 !important;
+}
+
+/* Checklist label backup */
+#special-programs label,
+.dash-checklist label {
+    color: #ffffff !important;
+}
