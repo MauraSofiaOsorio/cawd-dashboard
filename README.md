@@ -1,99 +1,77 @@
-# CAWD Sanitary Sewer Overflow (SSO) Risk Decision Support Tool
+# CAWD Sanitary Sewer Overflow (SSO) Decision Support Framework
 
-## What This Tool Does
+## Stanford MS&E 250B — Decision Analysis Project
 
-An interactive dashboard that helps the Carmel Area Wastewater District
-evaluate maintenance and capital investment strategies to minimize sewer
-overflows across its 90-mile collection system. Users adjust four decision
-levers (cleaning rate, inspection rate, crew staffing, replacement budget)
-and instantly see how each policy affects predicted SSO frequency, spill
-volume, regulatory fines, and total 10-year cost.
+A probabilistic decision-support tool for the **Carmel Area Wastewater District (CAWD)** to minimize Sanitary Sewer Overflow (SSO) frequency and costs across its 90-mile, 1,800-segment collection system.
 
----
+## Problem
 
-## How Probabilities Are Calculated
+CAWD operates an aging wastewater collection network — predominantly vitrified clay pipe (VCP) installed between 1908–1953 — in a coastal environment with high groundwater and strict environmental regulations protecting the **Carmel Bay Area of Special Biological Significance (ASBS)** and the **Carmel River**. The district faces recurring SSOs driven by root intrusion (56% of historical spills), grease/grit blockages (27%), and Inflow & Infiltration (I&I) during wet weather. With a limited annual O&M budget (~$1.5M), the district needs a systematic framework to prioritize where and how to spend.
 
-The model uses a **four-level probabilistic framework**:
+## Approach — Four-Level Modeling Framework
 
-### Level 1 — Pipe Condition Score (0–100)
-Each pipe segment gets a vulnerability score based on weighted physical
-and environmental attributes:
+### Level 1: Prediction (System State)
+Calculates condition scores for each pipe segment using weighted factors:
+- **Age** (30%) — years since installation
+- **Material** (25%) — VCP, PVC, ductile iron, etc.
+- **Diameter** (15%) — smaller pipes clog more easily
+- **Groundwater Depth** (15%) — shallow water drives I&I
+- **Soil Corrosivity** (15%) — accelerates pipe degradation
 
-| Factor             | Weight | Logic                                      |
-|--------------------|--------|---------------------------------------------|
-| Age                | 30%    | Older pipes score higher (normalized 0–1)   |
-| Material           | 25%    | VCP = 0.7, DI = 0.4, PVC/HDPE = 0.2       |
-| Diameter           | 15%    | Smaller pipes clog more easily              |
-| Groundwater depth  | 15%    | Shallow water table → more I&I infiltration |
-| Soil corrosivity   | 15%    | Higher corrosivity → faster degradation     |
-condition_score = 100 × (0.30·age + 0.25·material + 0.15·diameter + 0.15·groundwater + 0.15·soil)
+Integrates real CAWD cleaning inspection data (Debris, Grease, and Root scores on a 1–4 scale) using Bayesian adjustment.
+
+### Level 2: Evolution (Failure Probability)
+Estimates annual SSO probability per segment using a **Fault Tree / Rare Event Approximation**:
+
+P(SSO) = P(I&I/Capacity) + P(Wet Well Backup) + P(Power Failure)×P(Generator Failure) + P(Structural Failure) + P(Blockage)
 
 
+- **Blockage probability** calibrated to CAWD historical data (Roots 56%, Grease/Grit 27%)
+- **Structural failure** modeled with a **Weibull hazard function** with material-specific shape/scale parameters (e.g., VCP β=2.0, η=80 years)
 
-### Level 2 — Annual Failure Probability (Weibull Survival Model)
-Each segment's time-to-failure follows a **Weibull distribution**:
-P(fail by year t) = 1 − exp(−(t / η)^β)
-Where:
-- **β (shape)** = 1.5–3.0 depending on material (VCP degrades faster)
-- **η (scale)** = effective remaining life, derived from condition score
-η = max_life × (1 − condition_score / 100)
+### Level 3: Simulation (Consequences)
+**Monte Carlo simulation** (500 iterations) estimates 10-year spill volumes and costs per segment:
+- Cleanup costs: $5K–$50K per event
+- Environmental remediation: up to $500K near sensitive waters
+- Regulatory fines: $1–$25/gallon based on proximity to Carmel Bay ASBS or Carmel River
+- Average SSO cost: ~$25K
 
-**Bayesian adjustment for maintenance:**
-- If a segment has NOT been cleaned → multiply failure probability × 1.3
-- If a segment has NOT been inspected → widen uncertainty (increase
-  variance on β by 20%) because true condition is unknown
+### Level 4: Decision (Risk Optimization)
+**Lagrangian optimization** (SciPy SLSQP) minimizes total cost = O&M spending + expected SSO damages by allocating budget across:
+- **Pipe Surveillance** — CCTV inspection rate (2–35%)
+- **Source Control** — root foaming, FOG programs
+- **Repairs & Maintenance** — cleaning rate (5–60%), crew sizing (2–7), CIPP lining
 
-This means neglected pipes have both higher risk AND more uncertain risk.
+Computes **shadow prices** (λ) showing the marginal risk reduction per additional dollar of budget — directly informing budget justification to CAWD management.
 
-### Level 3 — Consequence Simulation (Monte Carlo)
-For each predicted failure, the model runs 5,000+ Monte Carlo iterations
-to estimate:
+## Interactive Dashboard
 
-1. **Spill volume** = pipe_diameter² × flow_factor × response_time
-   - Response time depends on crew staffing (more crews → faster response)
-   - Typical range: 45 min (6 crews) to 180 min (1 crew)
+Built with **Dash/Plotly**, the dashboard provides:
+- Policy lever sliders (cleaning rate, CCTV rate, crew count, budget allocation)
+- Fault Tree breakdown visualization of P(SSO) components
+- Spatial risk heat map of the collection system
+- Current vs. optimal resource allocation comparison
+- Shadow price analysis for budget optimization
+- 10-year cost projection
 
-2. **SSO Category assignment:**
-   - Category 1: Reaches surface water (Carmel River, Pacific Ocean)
-   - Category 2: >1,000 gallons not reaching water
-   - Category 3: <1,000 gallons contained
+## Data
 
-3. **Cost per event:**
-   - Cleanup: $5K–$50K based on volume
-   - Regulatory fines: $10/gal standard, $25/gal if near ASBS/Carmel Bay
-   - Environmental remediation: up to $500K for Category 1 events
-   - Proximity to sensitive waters (Carmel Bay ASBS) amplifies fines
+- **Real CAWD cleaning inspection logs** (~1,800 segments) with Asset IDs, install years, and condition scores
+- **Synthetic segment generator** (800 segments) for network coverage where inspection data is sparse
+- Cost parameters: $350/segment cleaning, $500/segment CCTV, $85K/crew salary, $45/ft CIPP lining
 
-### Level 4 — Policy Evaluation (10-Year EAUC)
-All costs are rolled into **Equivalent Annual Uniform Cost**:
-EAUC = (Maintenance + Capital + Expected_SSO_Damages) / 10
+## Tech Stack
 
-The dashboard compares five pre-built scenarios plus any custom
-slider combination:
+- Python 3.x
+- Dash / Plotly
+- NumPy / Pandas
+- SciPy (optimization)
 
-| Scenario            | Cleaning | Inspection | Crews | Replacement |
-|---------------------|----------|------------|-------|-------------|
-| Status Quo          | 10%      | 5%         | 2     | $200K/yr    |
-| Enhanced Maint.     | 40%      | 30%        | 4     | $200K/yr    |
-| Capital Heavy       | 10%      | 5%         | 2     | $3M/yr      |
-| Balanced Portfolio  | 30%      | 25%        | 3     | $1M/yr      |
-| Maximum Prevention  | 60%      | 50%        | 6     | $5M/yr      |
+## Run
 
----
-
-## Current Data Status
-
-⚠️ **The model currently runs on a synthetic 800-segment network** centered
-on Carmel-by-the-Sea (36.555°N, 121.925°W). Pipe ages, materials, and
-locations are randomly generated to approximate CAWD's known system
-characteristics (predominantly 1950s–60s VCP).
-
-**To make this production-ready, we need from CAWD:**
-- GIS pipe inventory (material, diameter, age, location per segment)
-- CIWQS SSO incident history (dates, volumes, locations, categories)
-- NASSCO PACP CCTV inspection grades (if available)
-- Maintenance logs (cleaning and repair dates per segment)
-- Groundwater monitoring data
+```bash
+pip install dash plotly numpy pandas scipy
+python cawd_dashboard.py
 
 ---
 
