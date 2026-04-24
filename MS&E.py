@@ -912,7 +912,7 @@ app.layout = html.Div(style={
         'marginTop': '20px', 'backgroundColor': COLORS['card'], 'padding': '25px',
         'borderRadius': '10px', 'border': f'1px solid {COLORS["accent"]}',
     }, children=[
-        html.H3("🎯 Spill Probability Decomposition (Fault Tree — Slide 39)",
+        html.H3("🎯 Spill Probability Decomposition (Fault Tree)",
                 style={'marginTop': '0', 'color': COLORS['highlight']}),
         html.P("P(T) = P(K) + P(J) + P(H)·P(I|H) + P(N) + P(O)",
                style={'color': '#ffffff', 'textAlign': 'center',
@@ -947,7 +947,7 @@ app.layout = html.Div(style={
         'marginTop': '20px', 'backgroundColor': COLORS['card'], 'padding': '25px',
         'borderRadius': '10px', 'border': f'1px solid {COLORS["highlight"]}',
     }, children=[
-        html.H3("⚡ Lagrangian Budget Optimizer (Slide 40)",
+        html.H3("⚡ Lagrangian Budget Optimizer",
                 style={'color': COLORS['highlight'], 'textAlign': 'center',
                        'marginTop': '0', 'marginBottom': '15px'}),
         html.P("Finds the optimal allocation of O&M budget across Pipe Surveillance (I_PS), "
